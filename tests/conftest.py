@@ -73,11 +73,13 @@ def skip_notifications_fixture():
 @pytest.fixture(name="bypass_get_data")
 def bypass_get_data_fixture():
     """Skip the real API calls."""
-    with patch("custom_components.aquanta.Aquanta"), patch(
-        "custom_components.aquanta.config_flow.Aquanta"
-    ), patch(
-        "custom_components.aquanta.coordinator.AquantaCoordinator._async_update_data",
-        new=AsyncMock(return_value=SAMPLE_DATA),
+    with (
+        patch("custom_components.aquanta.Aquanta"),
+        patch("custom_components.aquanta.config_flow.Aquanta"),
+        patch(
+            "custom_components.aquanta.coordinator.AquantaCoordinator._async_update_data",
+            new=AsyncMock(return_value=SAMPLE_DATA),
+        ),
     ):
         yield
 
@@ -87,10 +89,15 @@ def bypass_get_data_fixture():
 @pytest.fixture(name="error_on_get_data")
 def error_on_get_data_fixture():
     """Simulate error when retrieving data from the API."""
-    with patch("custom_components.aquanta.Aquanta"), patch(
-        "custom_components.aquanta.config_flow.Aquanta", side_effect=AquantaAuthError
-    ), patch(
-        "custom_components.aquanta.coordinator.AquantaCoordinator._async_update_data",
-        new=AsyncMock(side_effect=UpdateFailed("boom")),
+    with (
+        patch("custom_components.aquanta.Aquanta"),
+        patch(
+            "custom_components.aquanta.config_flow.Aquanta",
+            side_effect=AquantaAuthError,
+        ),
+        patch(
+            "custom_components.aquanta.coordinator.AquantaCoordinator._async_update_data",
+            new=AsyncMock(side_effect=UpdateFailed("boom")),
+        ),
     ):
         yield
