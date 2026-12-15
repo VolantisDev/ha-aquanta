@@ -20,6 +20,7 @@ from .coordinator import AquantaCoordinator
 MODE_OPTIONS = [
     "away",
     "boost",
+    "inactive",
     "intelligence",
     "off",
     "setpoint",

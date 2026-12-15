@@ -42,6 +42,12 @@ OPERATION_LIST = [STATE_ECO, MODE_THERMOSTAT, MODE_TIMER, MODE_TOU, STATE_OFF]
 SETPOINT_MIN = 10  # app setPointMin = 10 degC
 SETPOINT_MAX = 110  # app setPointMax = 110 degC
 
+# Newer Home Assistant releases moved water heaters to a "native" temperature API
+# (native_temperature_unit, native_current_temperature, native_target_temperature)
+# and deprecated the old names, which stop working in 2027.11. Older releases only
+# know the old names, so pick whichever this HA version supports.
+HAS_NATIVE_TEMPERATURE_API = hasattr(WaterHeaterEntity, "native_temperature_unit")
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -68,7 +74,10 @@ class AquantaWaterHeater(AquantaEntity, WaterHeaterEntity):
         | WaterHeaterEntityFeature.OPERATION_MODE
         | WaterHeaterEntityFeature.TARGET_TEMPERATURE
     )
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    if HAS_NATIVE_TEMPERATURE_API:
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_operation_list = OPERATION_LIST
     _attr_min_temp = SETPOINT_MIN
     _attr_max_temp = SETPOINT_MAX
@@ -87,8 +96,8 @@ class AquantaWaterHeater(AquantaEntity, WaterHeaterEntity):
         return device.get("advanced") or {}
 
     @property
-    def current_temperature(self):
-        """Return the current temperature."""
+    def native_current_temperature(self):
+        """Return the current tank temperature (degC)."""
         device = self.coordinator.data["devices"].get(self.aquanta_id) or {}
         return (device.get("water") or {}).get("temperature")
 
@@ -111,12 +120,16 @@ class AquantaWaterHeater(AquantaEntity, WaterHeaterEntity):
         return STATE_OFF
 
     @property
-    def target_temperature(self):
-        """Return the thermostat set point (only meaningful in thermostat mode)."""
+    def native_target_temperature(self):
+        """Return the thermostat set point in degC (only meaningful in thermostat mode)."""
         adv = self._advanced()
         if adv.get("thermostatEnabled"):
             return adv.get("setPoint")
         return None
+
+    if not HAS_NATIVE_TEMPERATURE_API:
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
 
     async def async_set_operation_mode(self, operation_mode: str) -> None:
         """Set a new base operation mode."""

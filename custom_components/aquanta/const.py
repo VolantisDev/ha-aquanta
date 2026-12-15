@@ -8,6 +8,7 @@ NAME = "Aquanta"
 DOMAIN = "aquanta"
 MODEL = "Aquanta Water Heater Controller"
 ATTRIBUTION = ""
+DOCS_URL = "https://github.com/VolantisDev/ha-aquanta"
 
 # Options
 CONF_AWAY_DAYS = "away_days"

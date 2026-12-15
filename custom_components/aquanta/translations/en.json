@@ -11,7 +11,7 @@
         },
         "step": {
             "user": {
-                "description": "If you need help with the configuration have a look here: https://github.com/bmcclure/ha-aquanta",
+                "description": "If you need help with the configuration, see the [documentation]({docs_url}).",
                 "data": {
                     "username": "Email address",
                     "password": "Password"

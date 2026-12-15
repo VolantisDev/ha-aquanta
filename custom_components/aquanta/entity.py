@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import timedelta, datetime, timezone
+from datetime import UTC, datetime, timedelta
 
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
 )
@@ -115,7 +115,7 @@ class AquantaEntity(CoordinatorEntity):
         if days <= 0:
             days = INDEFINITE_AWAY_DAYS
 
-        start = datetime.now(timezone.utc)
+        start = datetime.now(UTC)
         end = start + timedelta(days=days)
         return {
             "start": start.strftime(TIME_FORMAT),
@@ -152,7 +152,7 @@ class AquantaEntity(CoordinatorEntity):
 
     def get_boost_schedule(self):
         """Get a schedule in the correct format for enabling Boost mode."""
-        start = datetime.now(timezone.utc)
+        start = datetime.now(UTC)
         end = start + timedelta(minutes=30)
         return {
             "start": start.strftime(TIME_FORMAT),
