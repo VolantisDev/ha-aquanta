@@ -1,7 +1,7 @@
 """Custom integration to integrate aquanta with Home Assistant.
 
 For more details about this integration, please refer to
-https://github.com/bmcclure/ha-aquanta
+https://github.com/VolantisDev/ha-aquanta
 """
 
 from __future__ import annotations

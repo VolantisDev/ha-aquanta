@@ -16,7 +16,7 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .api import Aquanta, AquantaAuthError
-from .const import CONF_AWAY_DAYS, DEFAULT_AWAY_DAYS, DOMAIN, LOGGER
+from .const import CONF_AWAY_DAYS, DEFAULT_AWAY_DAYS, DOCS_URL, DOMAIN, LOGGER
 
 
 class AquantaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -79,6 +79,7 @@ class AquantaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=await self.user_data_schema(user_input),
             errors=_errors,
+            description_placeholders={"docs_url": DOCS_URL},
         )
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
