@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
@@ -148,6 +148,24 @@ class AquantaEntity(CoordinatorEntity):
             )
         except RuntimeError as err:
             raise HomeAssistantError(f"Failed to disable boost mode: {err}") from err
+        await self.coordinator.async_request_refresh()
+
+    async def async_schedule(self, kind: str, start: datetime, end: datetime) -> None:
+        """Schedule an Away or Boost window between two aware datetimes."""
+        if end <= start:
+            raise ServiceValidationError("The end must be after the start.")
+        if end <= datetime.now(UTC):
+            raise ServiceValidationError("The end must be in the future.")
+        device = self._api[self.aquanta_id]
+        setter = device.set_away if kind == "away" else device.set_boost
+        try:
+            await self.hass.async_add_executor_job(
+                setter,
+                start.astimezone(UTC).strftime(TIME_FORMAT),
+                end.astimezone(UTC).strftime(TIME_FORMAT),
+            )
+        except RuntimeError as err:
+            raise HomeAssistantError(f"Failed to schedule {kind}: {err}") from err
         await self.coordinator.async_request_refresh()
 
     def get_boost_schedule(self):

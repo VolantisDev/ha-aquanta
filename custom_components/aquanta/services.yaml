@@ -1,0 +1,31 @@
+schedule_away:
+  target:
+    entity:
+      integration: aquanta
+      domain: water_heater
+  fields:
+    start:
+      selector:
+        datetime:
+    end:
+      selector:
+        datetime:
+    duration:
+      selector:
+        duration:
+
+schedule_boost:
+  target:
+    entity:
+      integration: aquanta
+      domain: water_heater
+  fields:
+    start:
+      selector:
+        datetime:
+    end:
+      selector:
+        datetime:
+    duration:
+      selector:
+        duration:

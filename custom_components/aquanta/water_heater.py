@@ -13,7 +13,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
+import voluptuous as vol
 
 from .entity import AquantaEntity
 from .const import DOMAIN, LOGGER
@@ -63,6 +66,49 @@ async def async_setup_entry(
         entities.append(AquantaWaterHeater(coordinator, aquanta_id))
 
     async_add_entities(entities)
+
+    platform = entity_platform.async_get_current_platform()
+    for service, kind in (
+        (SERVICE_SCHEDULE_AWAY, "away"),
+        (SERVICE_SCHEDULE_BOOST, "boost"),
+    ):
+        platform.async_register_entity_service(
+            service, SCHEDULE_SCHEMA, _make_schedule_handler(kind)
+        )
+
+
+SERVICE_SCHEDULE_AWAY = "schedule_away"
+SERVICE_SCHEDULE_BOOST = "schedule_boost"
+ATTR_START = "start"
+ATTR_END = "end"
+ATTR_DURATION = "duration"
+
+SCHEDULE_SCHEMA = {
+    vol.Optional(ATTR_START): cv.datetime,
+    vol.Exclusive(ATTR_END, "end_or_duration"): cv.datetime,
+    vol.Exclusive(ATTR_DURATION, "end_or_duration"): cv.positive_time_period,
+}
+
+
+def _aware(value):
+    """Treat a naive datetime as Home Assistant's local time."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=dt_util.get_default_time_zone())
+    return value
+
+
+def _make_schedule_handler(kind: str):
+    async def _handle(entity: AquantaWaterHeater, call) -> None:
+        start = _aware(call.data.get(ATTR_START) or dt_util.now())
+        if ATTR_END in call.data:
+            end = _aware(call.data[ATTR_END])
+        elif ATTR_DURATION in call.data:
+            end = start + call.data[ATTR_DURATION]
+        else:
+            raise ServiceValidationError("Provide either an end time or a duration.")
+        await entity.async_schedule(kind, start, end)
+
+    return _handle
 
 
 class AquantaWaterHeater(AquantaEntity, WaterHeaterEntity):
