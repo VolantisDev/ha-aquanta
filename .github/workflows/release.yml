@@ -5,9 +5,6 @@ on:
     types:
       - "published"
 
-env:
-  RELEASE_VERSION: ""
-
 jobs:
   release:
     name: "Release"
@@ -16,17 +13,17 @@ jobs:
       - name: "Checkout the repository"
         uses: "actions/checkout@v6.0.2"
 
-      - name: "Get version number from release tag"
+      - name: "Set manifest version from release tag"
         shell: "bash"
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
-          echo "RELEASE_VERSION=$(echo '${{ github.event.release.tag_name }}' | sed s/v//)" >> $GITHUB_ENV
-
-      - name: "Adjust version number"
-        if: env.release_version != ''
-        shell: "bash"
-        run: |
-          yq -i -o json '.version="${{ env.RELEASE_VERSION }}"' \
-            "${{ github.workspace }}/custom_components/aquanta/manifest.json"
+          version="${TAG_NAME#v}"
+          test -n "$version"
+          manifest="${{ github.workspace }}/custom_components/aquanta/manifest.json"
+          jq --arg v "$version" '.version = $v' "$manifest" > manifest.tmp
+          mv manifest.tmp "$manifest"
+          grep '"version"' "$manifest"
 
       - name: "ZIP the integration directory"
         shell: "bash"
