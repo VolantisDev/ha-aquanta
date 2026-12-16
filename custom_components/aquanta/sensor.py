@@ -9,9 +9,12 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfTemperature, PERCENTAGE
+from datetime import timedelta
+
+from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from .entity import AquantaEntity
 from .const import DOMAIN, LOGGER
@@ -63,6 +66,23 @@ def _hot_water_available(entity):
         return float(available) * 100
     except (TypeError, ValueError):
         return None
+
+
+def _energy(key):
+    """Return a reader for one Wh total from the /energy payload."""
+
+    def _read(entity):
+        value = (_device(entity).get("energy") or {}).get(key)
+        try:
+            return None if value is None else float(value)
+        except (TypeError, ValueError):
+            return None
+
+    return _read
+
+
+def _start_of_yesterday(entity):
+    return dt_util.start_of_local_day() - timedelta(days=1)
 
 
 def _current_mode(entity):
@@ -121,6 +141,44 @@ ENTITY_DESCRIPTIONS = (
         "suggested_precision": None,
         "options": MODE_OPTIONS,
     },
+    {
+        "desc": SensorEntityDescription(
+            key="energy_yesterday",
+            name="Energy used yesterday",
+            device_class=SensorDeviceClass.ENERGY,
+            state_class=SensorStateClass.TOTAL,
+            native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+            suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        ),
+        "native_value": _energy("e_used_yesterday"),
+        "last_reset": _start_of_yesterday,
+        "suggested_precision": 2,
+        "options": None,
+    },
+    {
+        "desc": SensorEntityDescription(
+            key="energy_weekly",
+            name="Energy used this week",
+            device_class=SensorDeviceClass.ENERGY,
+            native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+            suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        ),
+        "native_value": _energy("e_used_weekly"),
+        "suggested_precision": 1,
+        "options": None,
+    },
+    {
+        "desc": SensorEntityDescription(
+            key="energy_monthly",
+            name="Energy used this month",
+            device_class=SensorDeviceClass.ENERGY,
+            native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+            suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        ),
+        "native_value": _energy("e_used_monthly"),
+        "suggested_precision": 1,
+        "options": None,
+    },
 )
 
 
@@ -145,6 +203,7 @@ async def async_setup_entry(
                     entity_info["native_value"],
                     entity_info["suggested_precision"],
                     entity_info["options"],
+                    entity_info.get("last_reset"),
                 )
             )
 
@@ -164,12 +223,14 @@ class AquantaSensor(AquantaEntity, SensorEntity):
         native_value_func,
         suggested_precision: int | None,
         options: list | None,
+        last_reset_func=None,
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, aquanta_id)
         self.entity_description = entity_description
         self._attr_name = entity_description.name
         self._native_value_func = native_value_func
+        self._last_reset_func = last_reset_func
         self._attr_unique_id = self._base_unique_id + "_" + entity_description.key
         LOGGER.debug("Created sensor with unique ID %s", self._attr_unique_id)
 
@@ -197,3 +258,10 @@ class AquantaSensor(AquantaEntity, SensorEntity):
     def native_value(self):
         """Return the state of the sensor."""
         return self._native_value_func(self)
+
+    @property
+    def last_reset(self):
+        """Return when the accumulating period started, for TOTAL sensors."""
+        if self._last_reset_func is None:
+            return None
+        return self._last_reset_func(self)

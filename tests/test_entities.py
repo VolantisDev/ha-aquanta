@@ -123,3 +123,30 @@ async def test_schedule_rejects_past_window(hass):
             },
             blocking=True,
         )
+
+
+async def test_energy_sensors(hass):
+    """Energy totals are reported in kWh, converted from the API's Wh."""
+    data = copy.deepcopy(SAMPLE_DATA)
+    data["devices"][1]["energy"] = {
+        "e_used_yesterday": 625,
+        "e_used_weekly": 17945,
+        "e_used_monthly": 141362,
+    }
+    await _setup(hass, data)
+
+    yesterday = hass.states.get("sensor.aquanta_energy_used_yesterday")
+    assert yesterday.state == "0.625"
+    assert yesterday.attributes["unit_of_measurement"] == "kWh"
+    assert yesterday.attributes["state_class"] == "total"
+    assert "last_reset" in yesterday.attributes
+    assert hass.states.get("sensor.aquanta_energy_used_this_week").state == "17.945"
+    assert hass.states.get("sensor.aquanta_energy_used_this_month").state == "141.362"
+
+
+async def test_energy_missing(hass):
+    """No energy payload leaves the sensors unknown instead of failing."""
+    await _setup(hass, copy.deepcopy(SAMPLE_DATA))
+    assert (
+        hass.states.get("sensor.aquanta_energy_used_yesterday").state == STATE_UNKNOWN
+    )

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -12,8 +12,12 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
-from .api import AquantaAuthError
+from .api import AquantaAuthError, AquantaConnectionError
 from .const import DOMAIN, LOGGER
+
+
+# Energy totals only change about once a day, so poll them far less than state.
+ENERGY_INTERVAL = timedelta(minutes=30)
 
 
 # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
@@ -34,10 +38,29 @@ class AquantaCoordinator(DataUpdateCoordinator):
         )
         # Set after super().__init__ so it is correct on every HA version.
         self.config_entry = config_entry
+        self._energy: dict = {}
+        self._energy_fetched: datetime | None = None
+
+    def _refresh_energy(self) -> None:
+        """Refresh the energy totals when they are stale.
+
+        Energy is a nice-to-have: a failure keeps the last values instead of
+        failing the whole update.
+        """
+        now = datetime.now()
+        if self._energy_fetched and now - self._energy_fetched < ENERGY_INTERVAL:
+            return
+        for aquanta_id in self.aquanta.devices():
+            try:
+                self._energy[aquanta_id] = self.aquanta[aquanta_id].energy
+            except AquantaConnectionError as err:
+                LOGGER.debug("Could not fetch energy for %s: %s", aquanta_id, err)
+        self._energy_fetched = now
 
     def get_device_data(self):
         """Get all data from the Aquanta API for each device."""
         data = {"id": self.account_id, "devices": {}}
+        self._refresh_energy()
 
         for aquanta_id in self.aquanta.devices():
             device = self.aquanta[aquanta_id]
@@ -45,6 +68,7 @@ class AquantaCoordinator(DataUpdateCoordinator):
                 "water": device.water,
                 "info": device.infocenter,
                 "advanced": device.advanced,
+                "energy": self._energy.get(aquanta_id) or {},
             }
 
         return data

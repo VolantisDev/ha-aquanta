@@ -316,6 +316,11 @@ class AquantaDevice:
         return self._helper.get(self._p("advanced"))
 
     @property
+    def energy(self):
+        """Return energy used (Wh): e_used_yesterday, e_used_weekly, e_used_monthly."""
+        return self._helper.get(self._p("energy"))
+
+    @property
     def timer(self):
         """Return the device timer configuration."""
         return self._helper.get(self._p("timer"))
