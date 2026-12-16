@@ -140,8 +140,8 @@ async def test_energy_sensors(hass):
     assert yesterday.attributes["unit_of_measurement"] == "kWh"
     assert yesterday.attributes["state_class"] == "total"
     assert "last_reset" in yesterday.attributes
-    assert hass.states.get("sensor.aquanta_energy_used_this_week").state == "17.945"
-    assert hass.states.get("sensor.aquanta_energy_used_this_month").state == "141.362"
+    assert hass.states.get("sensor.aquanta_energy_used_last_week").state == "17.945"
+    assert hass.states.get("sensor.aquanta_energy_used_last_month").state == "141.362"
 
 
 async def test_energy_missing(hass):

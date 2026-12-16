@@ -157,8 +157,8 @@ ENTITY_DESCRIPTIONS = (
     },
     {
         "desc": SensorEntityDescription(
-            key="energy_weekly",
-            name="Energy used this week",
+            key="energy_last_week",
+            name="Energy used last week",
             device_class=SensorDeviceClass.ENERGY,
             native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
             suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -169,8 +169,8 @@ ENTITY_DESCRIPTIONS = (
     },
     {
         "desc": SensorEntityDescription(
-            key="energy_monthly",
-            name="Energy used this month",
+            key="energy_last_month",
+            name="Energy used last month",
             device_class=SensorDeviceClass.ENERGY,
             native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
             suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
