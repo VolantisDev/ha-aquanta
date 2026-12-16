@@ -262,7 +262,7 @@ class Aquanta:
             if not isinstance(data, list):
                 raise AquantaConnectionError("Unexpected /devices response")
             self._devices = {
-                d["id"]: AquantaDevice(self._helper, d["id"])
+                d["id"]: AquantaDevice(self._helper, d["id"], d.get("dsn"))
                 for d in data
                 if isinstance(d, dict) and "id" in d
             }
@@ -292,10 +292,13 @@ class Aquanta:
 class AquantaDevice:
     """One Aquanta device."""
 
-    def __init__(self, helper: AquantaHelper, device_id: int) -> None:
+    def __init__(
+        self, helper: AquantaHelper, device_id: int, dsn: str | None = None
+    ) -> None:
         """Bind to a device id through the shared helper."""
         self._helper = helper
         self._id = device_id
+        self._dsn = dsn
 
     def _p(self, name: str) -> str:
         return f"/devices/{self._id}/{name}"
@@ -314,6 +317,21 @@ class AquantaDevice:
     def advanced(self):
         """Return the device advanced payload (mode flags, setPoint)."""
         return self._helper.get(self._p("advanced"))
+
+    @property
+    def connectivity(self):
+        """Return cloud connectivity: {"status": "online", "since": ISO time}.
+
+        Keyed by the device serial (DSN), not the numeric id.
+        """
+        if not self._dsn:
+            return None
+        return self._helper.get(f"/devices/{self._dsn}/connectivity")
+
+    @property
+    def energy(self):
+        """Return energy used (Wh): e_used_yesterday, e_used_weekly, e_used_monthly."""
+        return self._helper.get(self._p("energy"))
 
     @property
     def timer(self):

@@ -37,5 +37,43 @@
         }
       }
     }
+  },
+  "services": {
+    "schedule_away": {
+      "name": "Schedule away",
+      "description": "Put the water heater in Away mode for a time window. Leave start empty to begin now. Give either an end time or a duration.",
+      "fields": {
+        "start": {
+          "name": "Start",
+          "description": "When Away begins. Defaults to now."
+        },
+        "end": {
+          "name": "End",
+          "description": "When Away ends."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long Away lasts, instead of an end time."
+        }
+      }
+    },
+    "schedule_boost": {
+      "name": "Schedule boost",
+      "description": "Boost the water heater for a time window. Leave start empty to begin now. Give either an end time or a duration.",
+      "fields": {
+        "start": {
+          "name": "Start",
+          "description": "When Boost begins. Defaults to now."
+        },
+        "end": {
+          "name": "End",
+          "description": "When Boost ends."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long Boost lasts, instead of an end time."
+        }
+      }
+    }
   }
 }
