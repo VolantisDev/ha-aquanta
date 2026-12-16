@@ -58,6 +58,11 @@ Your Aquanta devices should now show up in Home Assistant and the device data wi
 
 Use "Configure" on the integration to set the **Away duration** (in days) used when Away mode is turned on. Set it to `0` to keep Away on until it is turned off again.
 
+## Known limitations
+
+- **Leak sensor:** on the legacy AQ-CA-E100 controller, the Aquanta leak sensor only sounds its local alarm. Nothing reaches the Aquanta cloud, the app, or push notifications, so the integration can't expose it. This was tested by wetting the sensor while watching every known API endpoint. Use a Zigbee or Z-Wave leak sensor next to the tank instead; an automation can turn on the Aquanta **Away** switch to cut the heater when it detects water. If you have a newer controller and see leak alerts in the Aquanta app, please open an issue.
+- **Energy:** Aquanta reports energy for yesterday, last week and last month only (no live power reading), so the "Energy used yesterday" sensor updates once a day.
+
 ## Contributions are welcome!
 
 If you want to contribute to this please read the [Contribution guidelines](CONTRIBUTING.md)
