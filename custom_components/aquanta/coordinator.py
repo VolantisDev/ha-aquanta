@@ -57,6 +57,15 @@ class AquantaCoordinator(DataUpdateCoordinator):
                 LOGGER.debug("Could not fetch energy for %s: %s", aquanta_id, err)
         self._energy_fetched = now
 
+    @staticmethod
+    def _connectivity(device) -> dict:
+        """Return connectivity, or {} if it can't be read (never fails the poll)."""
+        try:
+            return device.connectivity or {}
+        except AquantaConnectionError as err:
+            LOGGER.debug("Could not fetch connectivity: %s", err)
+            return {}
+
     def get_device_data(self):
         """Get all data from the Aquanta API for each device."""
         data = {"id": self.account_id, "devices": {}}
@@ -69,6 +78,7 @@ class AquantaCoordinator(DataUpdateCoordinator):
                 "info": device.infocenter,
                 "advanced": device.advanced,
                 "energy": self._energy.get(aquanta_id) or {},
+                "connectivity": self._connectivity(device),
             }
 
         return data

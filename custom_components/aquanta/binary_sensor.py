@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
@@ -32,6 +33,15 @@ def _flag(entity, flag):
     if not adv:
         return None  # no data -> unknown, not off
     return bool(adv.get("controlEnabled") and adv.get(flag))
+
+
+def _online(entity):
+    """Return whether the cloud reports the controller online (None if unknown)."""
+    device = entity.coordinator.data["devices"].get(entity.aquanta_id) or {}
+    status = (device.get("connectivity") or {}).get("status")
+    if status is None:
+        return None
+    return status == "online"
 
 
 ENTITY_DESCRIPTIONS = (
@@ -74,6 +84,15 @@ ENTITY_DESCRIPTIONS = (
             entity_category=EntityCategory.DIAGNOSTIC,
         ),
         "is_on": lambda entity: _flag(entity, "timerEnabled"),
+    },
+    {
+        "desc": BinarySensorEntityDescription(
+            key="online",
+            name="Online",
+            device_class=BinarySensorDeviceClass.CONNECTIVITY,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+        "is_on": _online,
     },
 )
 
@@ -122,6 +141,8 @@ class AquantaBinarySensor(AquantaEntity, BinarySensorEntity):
     @property
     def icon(self):
         """Return the icon to use in the frontend, if any."""
+        if self.entity_description.device_class is not None:
+            return None  # let the device class pick the icon
         if self.is_on:
             return "mdi:check-circle"
         return "mdi:check-circle-outline"

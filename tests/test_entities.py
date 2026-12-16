@@ -150,3 +150,13 @@ async def test_energy_missing(hass):
     assert (
         hass.states.get("sensor.aquanta_energy_used_yesterday").state == STATE_UNKNOWN
     )
+
+
+async def test_online_sensor(hass):
+    """The Online sensor follows the cloud connectivity status."""
+    data = copy.deepcopy(SAMPLE_DATA)
+    data["devices"][1]["connectivity"] = {"status": "offline", "since": "x"}
+    await _setup(hass, data)
+    state = hass.states.get("binary_sensor.aquanta_online")
+    assert state.state == "off"
+    assert state.attributes["device_class"] == "connectivity"

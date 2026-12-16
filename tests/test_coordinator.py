@@ -12,6 +12,7 @@ def _client(energy):
     device.infocenter = {"currentMode": {"type": "setpoint"}, "records": []}
     device.advanced = {"controlEnabled": True}
     type(device).energy = energy
+    device.connectivity = {"status": "online"}
     client = MagicMock()
     client.devices.return_value = {1: device}
     client.__getitem__.return_value = device
@@ -39,3 +40,4 @@ async def test_energy_failure_does_not_fail_update(hass):
 
     assert data["devices"][1]["energy"] == {}
     assert data["devices"][1]["water"]["temperature"] == 50
+    assert data["devices"][1]["connectivity"] == {"status": "online"}
