@@ -19,6 +19,11 @@ from .const import DOMAIN, LOGGER
 # Energy totals only change about once a day, so poll them far less than state.
 ENERGY_INTERVAL = timedelta(minutes=30)
 
+# Aquanta's cloud routinely fails or times out on an odd poll. Keep showing the
+# last good data through this many consecutive failed polls before marking
+# entities unavailable (#31).
+FAILED_POLL_TOLERANCE = 3
+
 
 # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
 class AquantaCoordinator(DataUpdateCoordinator):
@@ -40,6 +45,7 @@ class AquantaCoordinator(DataUpdateCoordinator):
         self.config_entry = config_entry
         self._energy: dict = {}
         self._energy_fetched: datetime | None = None
+        self._failed_polls = 0
 
     def _refresh_energy(self) -> None:
         """Refresh the energy totals when they are stale.
@@ -88,9 +94,20 @@ class AquantaCoordinator(DataUpdateCoordinator):
             # Per-request timeouts (10s each) bound the work; an outer asyncio
             # timeout would only cancel the await, leaving the executor thread
             # running and racing the next poll.
-            return await self.hass.async_add_executor_job(self.get_device_data)
+            data = await self.hass.async_add_executor_job(self.get_device_data)
         except AquantaAuthError as exception:
             # Token can no longer be refreshed -> trigger the reauth flow.
             raise ConfigEntryAuthFailed(exception) from exception
         except RuntimeError as exception:
+            self._failed_polls += 1
+            if self.data is not None and self._failed_polls <= FAILED_POLL_TOLERANCE:
+                LOGGER.debug(
+                    "Aquanta poll failed (%s of %s tolerated), keeping last data: %s",
+                    self._failed_polls,
+                    FAILED_POLL_TOLERANCE,
+                    exception,
+                )
+                return self.data
             raise UpdateFailed(exception) from exception
+        self._failed_polls = 0
+        return data
